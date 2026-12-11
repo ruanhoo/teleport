@@ -20,7 +20,14 @@
   const lang = () => (state.getLang() === 'zh' ? 'zh' : 'en');
   const t = (k) => T[lang()][k];
   const CITIES = [];
-  const trusted = (u) => { try { const x = new URL(u); return x.origin === HUB_ORIGIN || x.origin === 'https://ruanhoo.github.io'; } catch (e) { return false; } };
+  // Only the hub itself and the city pages listed in cities.json are trusted destinations.
+  const trusted = (u, list) => {
+    try {
+      const x = new URL(u);
+      if (x.origin === HUB_ORIGIN || x.origin === 'https://ruanhoo.github.io') return true;
+      return (list || []).some((c) => { try { return new URL(c.url).origin === x.origin; } catch (e) { return false; } });
+    } catch (e) { return false; }
+  };
 
   const CSS = `
 #teleFx{position:fixed;inset:0;z-index:99;pointer-events:none;background:conic-gradient(from 0deg,#7b5cff,#2fd3ff,#ff9ebb,#ffc93c,#7b5cff);clip-path:circle(0% at 50% 50%);opacity:0}
@@ -54,7 +61,9 @@
     const m = e.data || {};
     if (m.type === 'teleport:ready') { state.ready = true; if (state.pending) { state.pending = false; post({ type: 'teleport:open', here: state.here, lang: lang() }); } }
     else if (m.type === 'teleport:close') close();
-    else if (m.type === 'teleport:go' && trusted(m.url)) { state.frame.classList.remove('show'); go(m.url); }
+    else if (m.type === 'teleport:go') {
+      loadCities().then((list) => { if (trusted(m.url, list)) { state.frame.classList.remove('show'); go(m.url); } });
+    }
   }
   function open() {
     ensureDom(); ensureFrame(); state.frame.classList.add('show');

@@ -49,6 +49,16 @@
       "zh": "东京",
       "tagEn": "Tokyo Tower · subway · Shinkansen bullet trains",
       "tagZh": "东京塔 · 地铁 · 新干线"
+    },
+    {
+      "id": "baoding",
+      "emoji": "🏯",
+      "color": "#7ccbf5",
+      "url": "https://jimmyannn.github.io/baoding-old-city/",
+      "en": "Baoding",
+      "zh": "保定",
+      "tagEn": "Old wall · Zhili governor’s office · donkey burger",
+      "tagZh": "古城墙 · 直隶总督署 · 驴肉火烧"
     }
   ]
 }

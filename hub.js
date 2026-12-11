@@ -8,7 +8,9 @@
   };
   const QS = new URLSearchParams(location.search);
   const embedded = window.parent !== window;
-  const OK_PARENT = /^(https:\/\/ruanhoo\.github\.io|http:\/\/localhost(:\d+)?|http:\/\/127\.0\.0\.1(:\d+)?)$/;
+  // Only this site and the city pages listed in cities.json may drive the picker. Local dev origins stay allowed.
+  const DEV_PARENT = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  const OK_PARENTS = new Set(['https://ruanhoo.github.io']);
   const root = document.getElementById('tele');
   let cities = []; let here = QS.get('here') || QS.get('from') || ''; let lang = QS.get('lang') === 'zh' ? 'zh' : 'en';
   let shown = []; let total = 0; let loaded = false; let wantOpen = !embedded;
@@ -79,13 +81,15 @@
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   window.addEventListener('message', (e) => {
-    if (!embedded || e.source !== window.parent || !OK_PARENT.test(e.origin)) return;
+    if (!embedded || e.source !== window.parent) return;
+    if (!OK_PARENTS.has(e.origin) && !DEV_PARENT.test(e.origin)) return;
     const m = e.data || {};
     if (m.type === 'teleport:open') { here = String(m.here || ''); lang = m.lang === 'zh' ? 'zh' : 'en'; show(); }
     else if (m.type === 'teleport:lang') { lang = m.lang === 'zh' ? 'zh' : 'en'; if (root.classList.contains('show')) render(); }
   });
   fetch('cities.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => {
     cities = (j.cities || []).filter((c) => !c.hidden); loaded = true;
+    cities.forEach((c) => { try { OK_PARENTS.add(new URL(c.url).origin); } catch (e) { /* ignore */ } });
     if (embedded) window.parent.postMessage({ type: 'teleport:ready' }, '*');
     if (wantOpen) show();
   }).catch(() => { if (embedded) window.parent.postMessage({ type: 'teleport:close' }, '*'); });
